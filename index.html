@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Generator — Buat Kode QR dari Teks atau Link</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blueprint:#0a2540; --blueprint-2:#0d3055; --grid:rgba(120,180,255,.14);
+  --line:rgba(160,200,255,.35); --ink:#eaf2ff; --muted:#9db8d8;
+  --cyan:#38bdf8; --amber:#fbbf24;
+}
+body{
+  font-family:"Space Grotesk",system-ui,sans-serif; color:var(--ink); min-height:100vh;
+  padding:28px 16px 40px;
+  background-color:var(--blueprint);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+    linear-gradient(rgba(120,180,255,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120,180,255,.06) 1px, transparent 1px);
+  background-size:120px 120px, 120px 120px, 24px 24px, 24px 24px;
+}
+.container{max-width:640px;margin:0 auto}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--cyan)}
+h1{font-size:32px;line-height:1.1;margin:8px 0 6px;font-weight:700}
+p.sub{color:var(--muted);margin-bottom:24px;font-size:16px;line-height:1.5}
+.panel{background:var(--blueprint-2);border:1px dashed var(--line);border-radius:6px;padding:20px;margin-bottom:16px}
+label{display:block;font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+input,select{
+  width:100%;padding:13px 14px;font-size:16px;border:1px solid var(--line);border-radius:6px;
+  background:#081c31;color:var(--ink);font-family:"IBM Plex Mono",monospace;outline:none;
+}
+input:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(56,189,248,.25)}
+.hint{font-size:13px;color:var(--muted);margin-top:8px;font-family:"IBM Plex Mono",monospace}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{
+  font-family:"IBM Plex Mono",monospace;font-size:13px;padding:8px 12px;border:1px solid var(--line);
+  border-radius:99px;background:transparent;color:var(--ink);cursor:pointer;transition:transform .15s,background .15s;
+}
+.chip:hover{background:rgba(56,189,248,.15)}
+.chip:active{transform:scale(.96)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+@media (max-width:480px){.grid{grid-template-columns:1fr}}
+/* Scanner frame */
+.scan{position:relative;background:#fff;border-radius:6px;padding:28px 16px;display:flex;justify-content:center;overflow:hidden}
+.scan::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(rgba(56,189,248,.35),rgba(56,189,248,.35)) left top/56px 3px,
+             linear-gradient(rgba(56,189,248,.35),rgba(56,189,248,.35)) left top/3px 56px,
+             linear-gradient(rgba(56,189,248,.35),rgba(56,189,248,.35)) right top/56px 3px,
+             linear-gradient(rgba(56,189,248,.35),rgba(56,189,248,.35)) right top/3px 56px,
+             linear-gradient(rgba(56,189,248,.35),rgba(56,189,248,.35)) left bottom/56px 3px,
+             linear-gradient(rgba(56,189,248,.35),rgba(56,189,248,.35)) left bottom/3px 56px,
+             linear-gradient(rgba(56,189,248,.35),rgba(56,189,248,.35)) right bottom/56px 3px,
+             linear-gradient(rgba(56,189,248,.35),rgba(56,189,248,.35)) right bottom/3px 56px;
+  background-repeat:no-repeat}
+.scanline{position:absolute;left:12%;right:12%;height:3px;background:var(--cyan);box-shadow:0 0 12px var(--cyan);
+  animation:scan 2.2s ease-in-out infinite alternate;display:none}
+@keyframes scan{from{top:12%}to{top:86%}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+#qrcode img,#qrcode canvas{display:block;border-radius:4px}
+#qrcode:empty + .scanline{display:none}
+.empty-note{color:#64748b;font-family:"IBM Plex Mono",monospace;font-size:14px;text-align:center;padding:60px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;justify-content:center}
+button{padding:13px 20px;min-height:48px;font-size:15px;font-weight:700;border-radius:6px;cursor:pointer;
+  font-family:"Space Grotesk",sans-serif;border:none;transition:transform .15s,background .15s}
+button:active{transform:scale(.96)}
+.btn-primary{background:var(--cyan);color:#082a44}
+.btn-primary:hover{background:#7dd3fc}
+.btn-secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn-secondary:hover{border-color:var(--cyan)}
+button:disabled{opacity:.45;cursor:not-allowed}
+footer{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);text-align:center;margin-top:24px;line-height:1.6}
+footer a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="eyebrow">Sheet 01 / Blueprint Tools</div>
+  <h1>QR Generator</h1>
+  <p class="sub">Ubah teks, link, atau nomor WhatsApp menjadi kode QR. Cocok untuk menu, pembayaran, dan promosi toko.</p>
+
+  <div class="panel">
+    <label for="teks">Teks / link — ukur &amp; gambar</label>
+    <input type="text" id="teks" placeholder="contoh: https://mirai-pedia.com" autocomplete="off" maxlength="1000">
+    <div class="hint"><span id="hitung">0</span> karakter · QR dibuat otomatis saat mengetik</div>
+    <div class="chips">
+      <button type="button" class="chip" data-isi="https://mirai-pedia.com">⌖ Website</button>
+      <button type="button" class="chip" data-isi="https://wa.me/6281234567890">⌖ Nomor WA</button>
+      <button type="button" class="chip" data-isi="Halo, saya mau tanya stok produknya.">⌖ Teks sapaan</button>
+    </div>
+    <div class="grid">
+      <div>
+        <label for="ukuran">Ukuran</label>
+        <select id="ukuran">
+          <option value="128">Kecil — 128 px</option>
+          <option value="256" selected>Sedang — 256 px</option>
+          <option value="512">Besar — 512 px</option>
+        </select>
+      </div>
+      <div>
+        <label for="warna">Tinta QR</label>
+        <select id="warna">
+          <option value="#000000" selected>Hitam</option>
+          <option value="#0a2540">Biru blueprint</option>
+          <option value="#0f766e">Hijau</option>
+          <option value="#7c3aed">Ungu</option>
+        </select>
+      </div>
+      <div>
+        <label for="koreksi">Koreksi error</label>
+        <select id="koreksi">
+          <option value="L">L — 7%</option>
+          <option value="M" selected>M — 15%</option>
+          <option value="Q">Q — 25%</option>
+          <option value="H">H — 30%</option>
+        </select>
+      </div>
+      <div>
+        <label for="namaFile">Nama file</label>
+        <input type="text" id="namaFile" value="qr-code" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <label>Hasil — pratinjau scan</label>
+    <div class="scan">
+      <div id="qrcode"></div>
+      <div class="scanline" id="scanline"></div>
+      <div class="empty-note" id="emptyNote">— BELUM ADA GAMBAR —<br>ketik teks di atas dulu</div>
+    </div>
+    <div class="row">
+      <button class="btn-primary" id="btnDownload" disabled>⬇ Download PNG</button>
+      <button class="btn-secondary" id="btnCopy">Salin Teks</button>
+    </div>
+  </div>
+
+  <footer>QR GENERATOR — OPEN SOURCE (MIT) · LIBRARY QR: QRCODEJS (MIT)<br>SEMUA DIPROSES DI BROWSER, TANPA SERVER<br>DIBUAT OLEH <a href="https://github.com/rafiedotid">RAFIEDOTID</a> · SPONSORED BY <a href="https://mirai-pedia.com">MIRAI PEDIA</a></footer>
+</div>
+
+<script>
+const teksEl = document.getElementById("teks");
+const ukuranEl = document.getElementById("ukuran");
+const warnaEl = document.getElementById("warna");
+const koreksiEl = document.getElementById("koreksi");
+const namaFileEl = document.getElementById("namaFile");
+const qrBox = document.getElementById("qrcode");
+const btnDownload = document.getElementById("btnDownload");
+const hitungEl = document.getElementById("hitung");
+const emptyNote = document.getElementById("emptyNote");
+const scanline = document.getElementById("scanline");
+let qr = null;
+
+function buat() {
+  const teks = teksEl.value.trim();
+  hitungEl.textContent = teksEl.value.length;
+  qrBox.innerHTML = "";
+  btnDownload.disabled = true;
+  emptyNote.innerHTML = "— BELUM ADA GAMBAR —<br>ketik teks di atas dulu";
+  emptyNote.style.display = "block";
+  scanline.style.display = "none";
+  if (!teks) return;
+  try {
+    qr = new QRCode(qrBox, {
+      text: teks,
+      width: parseInt(ukuranEl.value, 10),
+      height: parseInt(ukuranEl.value, 10),
+      colorDark: warnaEl.value,
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel[koreksiEl.value]
+    });
+  } catch (e) {
+    qrBox.innerHTML = "";
+    emptyNote.textContent = "Teks kepanjangan buat QR — pendekin dulu ya.";
+    emptyNote.style.display = "block";
+    return;
+  }
+  emptyNote.style.display = "none";
+  scanline.style.display = "block";
+  btnDownload.disabled = false;
+}
+teksEl.addEventListener("input", buat);
+[ukuranEl, warnaEl, koreksiEl].forEach(el => el.addEventListener("change", buat));
+document.querySelectorAll(".chip").forEach(chip => {
+  chip.addEventListener("click", () => { teksEl.value = chip.dataset.isi; teksEl.focus(); buat(); });
+});
+document.getElementById("btnCopy").addEventListener("click", e => {
+  if (!teksEl.value.trim()) return;
+  navigator.clipboard.writeText(teksEl.value.trim()).then(() => {
+    e.target.textContent = "Tersalin!";
+    setTimeout(() => e.target.textContent = "Salin Teks", 1500);
+  });
+});
+btnDownload.addEventListener("click", () => {
+  const img = qrBox.querySelector("img");
+  const canvas = qrBox.querySelector("canvas");
+  let url = "";
+  if (img && img.src) url = img.src;
+  else if (canvas) url = canvas.toDataURL("image/png");
+  if (!url) return;
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = (namaFileEl.value.trim() || "qr-code") + ".png";
+  a.click();
+});
+</script>
+</body>
+</html>
